@@ -111,7 +111,7 @@ export interface ProjectItem {
   recognition?: string;
   focusAreas: string[];
   repoUrl: string | null;
-  statusNote: string;
+  statusNote?: string;
 }
 
 export const PROJECTS: ProjectItem[] = [
@@ -129,8 +129,7 @@ export const PROJECTS: ProjectItem[] = [
     ],
     recognition: 'Selected at college level for Smart India Hackathon 2025.',
     focusAreas: ['Educational Technology', 'Accessible Learning', 'Rural Reach'],
-    repoUrl: null,
-    statusNote: 'Individual repository link not yet published — browse Navya’s GitHub profile for updates.',
+    repoUrl: 'https://github.com/navya-codenest/AlgoPlay',
   },
   {
     id: 'jenseva',
@@ -145,8 +144,7 @@ export const PROJECTS: ProjectItem[] = [
       'Explores how digital systems can support clearer tracking and more organised governance processes.',
     ],
     focusAreas: ['Smart Governance', 'Civic Services', 'GVMC'],
-    repoUrl: null,
-    statusNote: 'Individual repository link not yet published — browse Navya’s GitHub profile for updates.',
+    repoUrl: 'https://github.com/navya-codenest/JenSeva',
   },
 ];
 
@@ -156,7 +154,6 @@ export interface ExperienceItem {
   organisation: string;
   focusAreas: string[];
   summary: string;
-  futureNote: string;
 }
 
 export const EXPERIENCES: ExperienceItem[] = [
@@ -172,7 +169,6 @@ export const EXPERIENCES: ExperienceItem[] = [
     ],
     summary:
       'Contributing within a student-focused community environment centred on active engagement, clear communication, and collaborative growth.',
-    futureNote: 'Additional role details, timeline, and key takeaways can be added here.',
   },
 ];
 

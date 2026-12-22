@@ -1,4 +1,4 @@
-import { Briefcase, MessageSquare, Plus, Users } from 'lucide-react';
+import { Briefcase, MessageSquare, Users } from 'lucide-react';
 import { EXPERIENCES } from '../data/portfolio';
 import { useReveal } from '../hooks/useReveal';
 import { SectionHeader } from './SectionHeader';
@@ -68,11 +68,6 @@ export function Experience() {
                     </span>
                   ))}
                 </div>
-              </div>
-
-              <div className="mt-6 flex items-center gap-2.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-500">
-                <Plus className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                <span>{exp.futureNote}</span>
               </div>
             </div>
           ))}

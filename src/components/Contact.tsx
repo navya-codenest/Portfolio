@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import {
+  AlertCircle,
   ArrowUpRight,
   Check,
+  CheckCircle2,
   Copy,
   Github,
-  Info,
   Linkedin,
+  Loader2,
   Mail,
+  Send,
 } from 'lucide-react';
 import { PROFILE } from '../data/portfolio';
 import { useReveal } from '../hooks/useReveal';
@@ -18,6 +21,10 @@ interface FormErrors {
   message?: string;
 }
 
+type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error';
+
+const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${PROFILE.email}`;
+
 export function Contact() {
   const { ref, isVisible } = useReveal();
   const [copied, setCopied] = useState(false);
@@ -25,8 +32,10 @@ export function Contact() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [honeypot, setHoneypot] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
-  const [preparedMailto, setPreparedMailto] = useState<string | null>(null);
+  const [status, setStatus] = useState<SubmitStatus>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
 
   const handleCopyEmail = async () => {
     try {
@@ -54,21 +63,65 @@ export function Contact() {
     return next;
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const buildMailtoFallback = () => {
+    const subject = encodeURIComponent(`Portfolio inquiry from ${name.trim() || 'Visitor'}`);
+    const body = encodeURIComponent(
+      `Name: ${name.trim()}\nEmail: ${email.trim()}\n\nMessage:\n${message.trim()}`
+    );
+    return `mailto:${PROFILE.email}?subject=${subject}&body=${body}`;
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const validationErrors = validate();
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
-      setPreparedMailto(null);
       return;
     }
 
-    const subject = encodeURIComponent(`Portfolio inquiry from ${name.trim()}`);
-    const body = encodeURIComponent(
-      `Name: ${name.trim()}\nEmail: ${email.trim()}\n\nMessage:\n${message.trim()}`
-    );
-    const mailtoUrl = `mailto:${PROFILE.email}?subject=${subject}&body=${body}`;
-    setPreparedMailto(mailtoUrl);
+    if (honeypot) return;
+
+    setStatus('submitting');
+    setErrorMessage('');
+
+    try {
+      const response = await fetch(FORMSUBMIT_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          message: message.trim(),
+          _subject: `Portfolio inquiry from ${name.trim()}`,
+          _replyto: email.trim(),
+          _template: 'table',
+          _captcha: 'false',
+        }),
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (response.ok && (data?.success === 'true' || data?.success === true)) {
+        setStatus('success');
+        setName('');
+        setEmail('');
+        setMessage('');
+      } else {
+        setStatus('error');
+        setErrorMessage(
+          data?.message ||
+            'Unable to send your message right now. Please try again or email directly.'
+        );
+      }
+    } catch {
+      setStatus('error');
+      setErrorMessage(
+        'Network error while sending your message. Please check your connection or email directly.'
+      );
+    }
   };
 
   return (
@@ -169,18 +222,22 @@ export function Contact() {
             </div>
           </div>
 
-          {/* Contact Form (transparent about no backend email service) */}
+          {/* Working Contact Form (FormSubmit AJAX integration) */}
           <div className="lg:col-span-7">
             <div className="rounded-2xl border border-slate-200/90 bg-surface-soft p-6 sm:p-8">
-              <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs leading-relaxed text-slate-600">
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                <span>
-                  <strong className="font-semibold text-ink">Email service not yet configured.</strong>{' '}
-                  This form validates your message and prepares a pre-filled email draft in your default mail client. Direct email delivery requires connecting a backend or email service (such as Formspree, Resend, or EmailJS).
-                </span>
-              </div>
-
               <form onSubmit={handleSubmit} noValidate className="space-y-4">
+                {/* Spam protection honeypot */}
+                <input
+                  type="text"
+                  name="_honey"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  className="hidden"
+                  aria-hidden="true"
+                />
+
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label
@@ -197,10 +254,12 @@ export function Contact() {
                       onChange={(e) => {
                         setName(e.target.value);
                         if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+                        if (status !== 'idle') setStatus('idle');
                       }}
                       placeholder="Your name"
                       autoComplete="name"
-                      className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 ${
+                      disabled={status === 'submitting'}
+                      className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 disabled:opacity-60 ${
                         errors.name ? 'border-red-400' : 'border-slate-200'
                       }`}
                     />
@@ -224,10 +283,12 @@ export function Contact() {
                       onChange={(e) => {
                         setEmail(e.target.value);
                         if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+                        if (status !== 'idle') setStatus('idle');
                       }}
                       placeholder="you@example.com"
                       autoComplete="email"
-                      className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 ${
+                      disabled={status === 'submitting'}
+                      className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 disabled:opacity-60 ${
                         errors.email ? 'border-red-400' : 'border-slate-200'
                       }`}
                     />
@@ -247,14 +308,16 @@ export function Contact() {
                   <textarea
                     id="contact-message"
                     name="message"
-                    rows={4}
+                    rows={5}
                     value={message}
                     onChange={(e) => {
                       setMessage(e.target.value);
                       if (errors.message) setErrors((prev) => ({ ...prev, message: undefined }));
+                      if (status !== 'idle') setStatus('idle');
                     }}
                     placeholder="Write a brief message about an opportunity, project, or collaboration..."
-                    className={`w-full resize-y rounded-lg border bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 ${
+                    disabled={status === 'submitting'}
+                    className={`w-full resize-y rounded-lg border bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 disabled:opacity-60 ${
                       errors.message ? 'border-red-400' : 'border-slate-200'
                     }`}
                   />
@@ -263,38 +326,56 @@ export function Contact() {
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                {status === 'success' && (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800"
+                  >
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    <span>
+                      Thank you! Your message has been sent to Navya Rajan. I&apos;ll get back to you soon.
+                    </span>
+                  </div>
+                )}
+
+                {status === 'error' && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                    <div>
+                      <p>{errorMessage}</p>
+                      <a
+                        href={buildMailtoFallback()}
+                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-red-900 underline underline-offset-2 hover:text-red-700"
+                      >
+                        <span>Open in Email Client instead</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                <div className="pt-1">
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-accent"
+                    disabled={status === 'submitting'}
+                    className="inline-flex items-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-70"
                   >
-                    <Mail className="h-4 w-4" />
-                    <span>Prepare Email Draft</span>
+                    {status === 'submitting' ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Sending...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-4 w-4" />
+                        <span>Send Message</span>
+                      </>
+                    )}
                   </button>
-
-                  {preparedMailto && (
-                    <a
-                      href={preparedMailto}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-accent-border bg-accent-soft px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-blue-100/70"
-                    >
-                      <span>Open in Email Client</span>
-                      <ArrowUpRight className="h-4 w-4" />
-                    </a>
-                  )}
                 </div>
-
-                {preparedMailto && (
-                  <p className="text-xs leading-relaxed text-slate-600">
-                    Your draft is ready. Click <strong className="font-semibold text-ink">Open in Email Client</strong> to send it directly to{' '}
-                    <a
-                      href={`mailto:${PROFILE.email}`}
-                      className="font-medium text-accent underline underline-offset-2"
-                    >
-                      {PROFILE.email}
-                    </a>{' '}
-                    — this site does not transmit form data to a server.
-                  </p>
-                )}
               </form>
             </div>
           </div>

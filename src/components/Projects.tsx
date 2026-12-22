@@ -85,7 +85,7 @@ export function Projects() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-ink"
-                    aria-label={`${project.title} on GitHub (${project.repoUrl ? 'repository' : 'Navya Rajan profile'})`}
+                    aria-label={`View ${project.title} repository on GitHub`}
                   >
                     <Github className="h-3.5 w-3.5" />
                     <span>GitHub</span>
@@ -95,19 +95,6 @@ export function Projects() {
             </article>
           ))}
         </div>
-
-        <p className="mt-6 text-center text-xs text-slate-500">
-          Individual project repository links are not yet published; GitHub buttons currently open{' '}
-          <a
-            href={PROFILE.githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-ink underline decoration-slate-300 underline-offset-2 transition-colors hover:text-accent hover:decoration-accent"
-          >
-            Navya’s GitHub profile
-          </a>
-          .
-        </p>
       </div>
 
       <ProjectModal

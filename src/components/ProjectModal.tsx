@@ -112,10 +112,12 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             </div>
           </div>
 
-          <div className="mt-4 flex items-start gap-2 rounded-lg border border-slate-200/80 bg-slate-50 p-3 text-xs leading-relaxed text-slate-500">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-            <span>{project.statusNote}</span>
-          </div>
+          {!project.repoUrl && project.statusNote && (
+            <div className="mt-4 flex items-start gap-2 rounded-lg border border-slate-200/80 bg-slate-50 p-3 text-xs leading-relaxed text-slate-500">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <span>{project.statusNote}</span>
+            </div>
+          )}
 
           <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4">
             <button
